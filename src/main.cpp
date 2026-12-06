@@ -4,6 +4,8 @@
 #include <cmath>
 #include <cstdlib>
 #include <ctime>
+#include <fstream>
+#include <iomanip>
 #include <iostream>
 #include <limits>
 #include <string>
@@ -15,6 +17,31 @@ void imprimirUso() {
          << "  ./mlst <arquivo_da_instancia> randomizado --alfa <0 a 1> "
          << "--iteracoes <numero> [--semente <numero>]\n"
          << "  --semente e opcional para os dois algoritmos.\n";
+}
+
+string protegerCSV(const string& valor) {
+    string protegido = "\"";
+    for (char caractere : valor) {
+        if (caractere == '\"') {
+            protegido += "\"\"";
+        } else {
+            protegido += caractere;
+        }
+    }
+    protegido += "\"";
+    return protegido;
+}
+
+string dataHoraAtual() {
+    time_t agora = time(nullptr);
+    tm* horarioLocal = localtime(&agora);
+    if (horarioLocal == nullptr) {
+        return "";
+    }
+
+    char texto[20];
+    strftime(texto, sizeof(texto), "%Y-%m-%d %H:%M:%S", horarioLocal);
+    return texto;
 }
 
 int main(int argc, char* argv[]) {
@@ -155,6 +182,47 @@ int main(int argc, char* argv[]) {
     auto fim = chrono::steady_clock::now();
     double tempoSegundos = chrono::duration<double>(fim - inicio).count();
 
+    const string caminhoCSV = "resultados.csv";
+    ifstream arquivoExistente(caminhoCSV);
+    bool escreverCabecalho = !arquivoExistente.good() ||
+        arquivoExistente.peek() == ifstream::traits_type::eof();
+    arquivoExistente.close();
+
+    ofstream arquivoCSV(caminhoCSV, ios::app);
+    if (!arquivoCSV.is_open()) {
+        cerr << "Nao consegui gravar o arquivo " << caminhoCSV << endl;
+        return 1;
+    }
+
+    if (escreverCabecalho) {
+        arquivoCSV << "data_hora,instancia,algoritmo,alfa,iteracoes,bloco,"
+                   << "semente,tempo_segundos,melhor_valor,alfa_vencedor,"
+                   << "media_folhas\n";
+    }
+
+    arquivoCSV << protegerCSV(dataHoraAtual()) << ","
+               << protegerCSV(caminhoInstancia) << ","
+               << algoritmo << ",";
+    if (alfaInformado) {
+        arquivoCSV << setprecision(10) << alfa;
+    }
+    arquivoCSV << ",";
+    if (iteracoesInformadas) {
+        arquivoCSV << iteracoes;
+    }
+    arquivoCSV << ",," << semente << ","
+               << fixed << setprecision(6) << tempoSegundos << ","
+               << resultado.melhor.folhas << ",";
+    if (resultado.melhorAlfa >= 0) {
+        arquivoCSV << setprecision(10) << resultado.melhorAlfa;
+    }
+    arquivoCSV << "," << setprecision(6) << resultado.mediaFolhas << "\n";
+
+    if (!arquivoCSV) {
+        cerr << "Erro ao gravar os resultados no CSV." << endl;
+        return 1;
+    }
+
     cout << "Vertices: " << g.numVertices() << endl;
     cout << "Arestas: " << g.numArestas() << endl;
     cout << "Algoritmo: " << algoritmo << endl;
@@ -166,6 +234,12 @@ int main(int argc, char* argv[]) {
     cout << "Melhor numero de folhas: " << resultado.melhor.folhas << endl;
     cout << "Media de folhas: " << resultado.mediaFolhas << endl;
     cout << "Tempo de execucao (s): " << tempoSegundos << endl;
+    cout << "Resultados registrados em " << caminhoCSV << endl;
+    cout << "Arestas da solucao (formato CS Academy, base 1):" << endl;
+    for (int i = 0; i < resultado.melhor.numArestas; i++) {
+        cout << resultado.melhor.origem[i] + 1 << " "
+             << resultado.melhor.destino[i] + 1 << endl;
+    }
 
     return 0;
 }

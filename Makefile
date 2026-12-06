@@ -13,7 +13,13 @@ build/%.o: src/%.cpp $(wildcard src/*.h) | build
 build:
 	mkdir -p build
 
+build/teste_verificador: testes/teste_verificador.cpp build/Grafo.o build/Verificador.o
+	$(CXX) $(CXXFLAGS) -Isrc -o $@ $^
+
+test: build/teste_verificador
+	./build/teste_verificador
+
 clean:
 	rm -rf build $(PROGRAMA)
 
-.PHONY: clean
+.PHONY: clean test

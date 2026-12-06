@@ -45,11 +45,30 @@ int escolhaAleatoria(int candidatos[], int numCandidatos, int ganho[], double al
     return lrc[indiceSorteado];
 }
 
-Resultado randomizado(Grafo&, double, int) {
+Resultado randomizado(Grafo& g, double alfa, int iteracoes) {
     Resultado r;
     r.melhor.numArestas = 0;
     r.melhor.folhas = 0;
     r.mediaFolhas = 0;
     r.melhorAlfa = -1;
+
+    if (iteracoes <= 0) {
+        return r;
+    }
+
+    double somaFolhas = 0;
+
+    for (int i = 0; i < iteracoes; i++) {
+        Solucao atual = construir(g, escolhaAleatoria, alfa);
+        somaFolhas += atual.folhas;
+
+        // A primeira solução inicializa o melhor resultado; depois só trocamos
+        // quando encontramos uma árvore com mais folhas.
+        if (i == 0 || atual.folhas > r.melhor.folhas) {
+            r.melhor = atual;
+        }
+    }
+
+    r.mediaFolhas = somaFolhas / iteracoes;
     return r;
 }

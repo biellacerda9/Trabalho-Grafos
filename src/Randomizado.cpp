@@ -1,9 +1,48 @@
 #include "Randomizado.h"
+#include <cstdlib>
+#include <vector>
 
-// TODO (P2): implementar a escolha aleatória e o randomizado.
+// TODO (P2): implementar o algoritmo randomizado.
 
-int escolhaAleatoria(int candidatos[], int, int[], double) {
-    return candidatos[0];
+int escolhaAleatoria(int candidatos[], int numCandidatos, int ganho[], double alfa) {
+    if (numCandidatos <= 0) {
+        return -1;
+    }
+
+    // Garante que alfa fique no intervalo esperado: de 0 a 1.
+    if (alfa < 0) {
+        alfa = 0;
+    } else if (alfa > 1) {
+        alfa = 1;
+    }
+
+    int ganhoMax = ganho[candidatos[0]];
+    int ganhoMin = ganho[candidatos[0]];
+
+    for (int i = 1; i < numCandidatos; i++) {
+        int ganhoAtual = ganho[candidatos[i]];
+
+        if (ganhoAtual > ganhoMax) {
+            ganhoMax = ganhoAtual;
+        }
+        if (ganhoAtual < ganhoMin) {
+            ganhoMin = ganhoAtual;
+        }
+    }
+
+    // A LRC contém os candidatos cujo ganho está próximo do maior ganho.
+    double limite = ganhoMax - alfa * (ganhoMax - ganhoMin);
+    vector<int> lrc;
+
+    for (int i = 0; i < numCandidatos; i++) {
+        int vertice = candidatos[i];
+        if (ganho[vertice] >= limite) {
+            lrc.push_back(vertice);
+        }
+    }
+
+    int indiceSorteado = rand() % static_cast<int>(lrc.size());
+    return lrc[indiceSorteado];
 }
 
 Resultado randomizado(Grafo&, double, int) {

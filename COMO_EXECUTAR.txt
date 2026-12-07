@@ -1,0 +1,48 @@
+TRABALHO DE TEORIA DOS GRAFOS
+
+Requisitos
+- Linux
+- g++ com suporte a C++17
+- make
+- bash
+
+Compilar na raiz do repositorio:
+    make
+
+Executar o algoritmo guloso:
+    ./mlst instancias/Existing_Instances/V0030_d10.txt guloso
+
+Executar o algoritmo randomizado:
+    ./mlst instancias/Existing_Instances/V0030_d10.txt randomizado --alfa 0.2 --iteracoes 30
+
+Repetir uma execucao randomizada com a mesma semente:
+    ./mlst instancias/Existing_Instances/V0030_d10.txt randomizado --alfa 0.2 --iteracoes 30 --semente 12345
+
+O programa imprime a semente utilizada, o tempo, os valores da solucao e as
+arestas no formato "u v", com vertices numerados a partir de 1. Cada execucao
+acrescenta uma linha ao arquivo resultados.csv na raiz do repositorio.
+
+Experimentos em lote
+    bash scripts/rodar_experimentos.sh
+
+Sem argumentos, o script percorre as instancias de benchmark em instancias/,
+incluindo Existing_Instances, New_Large_Scale_Instances e Arasbaran_Real_Case.
+Ele nao inclui instancias/Pequenas, reservada para os testes manuais do grupo.
+Para rodar apenas algumas instancias, informe seus caminhos relativos a raiz:
+    bash scripts/rodar_experimentos.sh instancias/Existing_Instances/V0030_d10.txt
+
+O script executa 10 repeticoes do guloso e 10 repeticoes do randomizado para
+cada valor de alfa, usando pelo menos 30 iteracoes em cada execucao randomizada.
+Os valores iniciais de alfa sao 0.1, 0.2 e 0.3. Eles podem ser alterados sem
+editar o script, por exemplo:
+    ALFAS="0.1 0.3 0.5" bash scripts/rodar_experimentos.sh
+
+Por padrao, a semente inicial e a hora atual. Para repetir uma bateria inteira
+com as mesmas sementes:
+    BASE_SEMENTE=12345 bash scripts/rodar_experimentos.sh
+
+O CSV e sempre atualizado por acrescimo. Guarde ou renomeie resultados.csv antes
+de iniciar uma nova bateria se quiser separar os resultados.
+
+O script executa guloso e randomizado. O reativo sera incluido quando estiver
+implementado e disponivel na interface de linha de comando.

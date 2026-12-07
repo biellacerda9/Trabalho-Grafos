@@ -18,6 +18,9 @@ Executar o algoritmo randomizado:
 Repetir uma execucao randomizada com a mesma semente:
     ./mlst instancias/Existing_Instances/V0030_d10.txt randomizado --alfa 0.2 --iteracoes 30 --semente 12345
 
+Salvar uma execucao em outro CSV:
+    ./mlst instancias/Existing_Instances/V0030_d10.txt randomizado --alfa 0.2 --iteracoes 30 --csv piloto.csv
+
 O programa imprime a semente utilizada, o tempo, os valores da solucao e as
 arestas no formato "u v", com vertices numerados a partir de 1. Cada execucao
 acrescenta uma linha ao arquivo resultados.csv na raiz do repositorio.
@@ -33,9 +36,20 @@ Para rodar apenas algumas instancias, informe seus caminhos relativos a raiz:
 
 O script executa 10 repeticoes do guloso e 10 repeticoes do randomizado para
 cada valor de alfa, usando pelo menos 30 iteracoes em cada execucao randomizada.
-Os valores iniciais de alfa sao 0.1, 0.2 e 0.3. Eles podem ser alterados sem
-editar o script, por exemplo:
+Os valores escolhidos apos o piloto sao 0.1, 0.2 e 0.3. Eles podem ser alterados
+sem editar o script, por exemplo:
     ALFAS="0.1 0.3 0.5" bash scripts/rodar_experimentos.sh
+
+Antes da bateria completa, comparar quatro candidatos em cinco instancias:
+    bash scripts/rodar_piloto_alfa.sh
+
+O piloto executa 10 repeticoes com pelo menos 30 iteracoes para cada instancia
+e cada alfa (0.1, 0.2, 0.3 e 0.5). Ele grava um CSV separado. Para analisar:
+    python3 scripts/resumir_piloto_alfa.py resultados_piloto_alfa_YYYYMMDD_HHMMSS.csv
+
+O resumo compara a media dos melhores resultados por instancia e calcula o gap
+para o melhor alfa do proprio piloto. A selecao final deve considerar tambem
+os tempos e ser registrada no relatorio.
 
 Por padrao, a semente inicial e a hora atual. Para repetir uma bateria inteira
 com as mesmas sementes:
@@ -46,3 +60,12 @@ de iniciar uma nova bateria se quiser separar os resultados.
 
 O script executa guloso e randomizado. O reativo sera incluido quando estiver
 implementado e disponivel na interface de linha de comando.
+
+Gerar tabelas agregadas
+    python scripts/resumir_experimentos.py resultados_bateria_p2_completa_YYYYMMDD.csv tabelas_experimentos.csv
+
+O arquivo agregado traz a media do melhor resultado, o melhor resultado global,
+a media de folhas das iteracoes e media/desvio padrao do tempo. Para calcular
+o desvio percentual, crie um CSV com as colunas instancia,otimo_referencia e
+informe --referencias caminho.csv. O valor de referencia deve ser o otimo ou
+limite publicado para a mesma instancia; nao use valores estimados.

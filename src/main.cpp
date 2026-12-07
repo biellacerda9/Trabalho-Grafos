@@ -13,10 +13,9 @@ using namespace std;
 
 void imprimirUso() {
     cout << "Uso:\n"
-         << "  ./mlst <arquivo_da_instancia> guloso\n"
+         << "  ./mlst <arquivo_da_instancia> guloso [--semente <numero>] [--csv <arquivo>]\n"
          << "  ./mlst <arquivo_da_instancia> randomizado --alfa <0 a 1> "
-         << "--iteracoes <numero> [--semente <numero>]\n"
-         << "  --semente e opcional para os dois algoritmos.\n";
+         << "--iteracoes <numero> [--semente <numero>] [--csv <arquivo>]\n";
 }
 
 string protegerCSV(const string& valor) {
@@ -60,6 +59,7 @@ int main(int argc, char* argv[]) {
     double alfa = 0;
     int iteracoes = 0;
     unsigned int semente = 0;
+    string caminhoCSV = "resultados.csv";
     bool alfaInformado = false;
     bool iteracoesInformadas = false;
     bool sementeInformada = false;
@@ -142,6 +142,17 @@ int main(int argc, char* argv[]) {
                 return 1;
             }
             sementeInformada = true;
+        } else if (opcao == "--csv") {
+            if (i + 1 >= argc) {
+                cout << "Falta o caminho depois de --csv." << endl;
+                return 1;
+            }
+
+            caminhoCSV = argv[++i];
+            if (caminhoCSV.empty()) {
+                cout << "O caminho depois de --csv nao pode estar vazio." << endl;
+                return 1;
+            }
         } else {
             cout << "Opcao desconhecida: " << opcao << endl;
             imprimirUso();
@@ -182,7 +193,6 @@ int main(int argc, char* argv[]) {
     auto fim = chrono::steady_clock::now();
     double tempoSegundos = chrono::duration<double>(fim - inicio).count();
 
-    const string caminhoCSV = "resultados.csv";
     ifstream arquivoExistente(caminhoCSV);
     bool escreverCabecalho = !arquivoExistente.good() ||
         arquivoExistente.peek() == ifstream::traits_type::eof();

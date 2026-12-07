@@ -2,7 +2,7 @@
 #include <cstdlib>
 #include <vector>
 
-// TODO (P2): implementar o algoritmo randomizado.
+// Escolhe um candidato da LRC e repete a construcao para guardar a melhor arvore.
 
 int escolhaAleatoria(int candidatos[], int numCandidatos, int ganho[], double alfa)
 {

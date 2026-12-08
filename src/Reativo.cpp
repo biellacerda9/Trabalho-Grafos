@@ -1,5 +1,6 @@
 #include "Reativo.h"
 #include "ProbabilidadesReativo.h"
+#include <algorithm>
 #include <cstdlib>
 
 namespace probabilidadesReativo {
@@ -66,13 +67,41 @@ int sortearIndice(const std::vector<double>& probabilidades) {
 
 }  // namespace probabilidadesReativo
 
-// TODO (P3): implementar o reativo.
+Resultado reativo(Grafo& g, double alfas[], int numAlfas, int iteracoes, int bloco) {
+    Resultado resultado{};
+    resultado.melhorAlfa = -1;
+    const int numVertices = g.numVertices();
+    if (numVertices <= 0 || numVertices > MAX_VERTICES ||
+        alfas == nullptr || numAlfas <= 0 || iteracoes <= 0 || bloco <= 0) {
+        return resultado;
+    }
+    if (!std::all_of(alfas, alfas + numAlfas,
+                     [](double alfa) { return alfa >= 0.0 && alfa <= 1.0; })) {
+        return resultado;
+    }
 
-Resultado reativo(Grafo&, double[], int, int, int) {
-    Resultado r;
-    r.melhor.numArestas = 0;
-    r.melhor.folhas = 0;
-    r.mediaFolhas = 0;
-    r.melhorAlfa = -1;
-    return r;
+    auto probabilidades = probabilidadesReativo::iniciar(numAlfas);
+    std::vector<probabilidadesReativo::EstatisticaAlfa> estatisticas(numAlfas);
+    long long somaFolhas = 0;
+    for (int i = 0; i < iteracoes; ++i) {
+        if (i > 0 && i % bloco == 0) {
+            probabilidades = probabilidadesReativo::atualizar(estatisticas);
+        }
+
+        const int indice = probabilidadesReativo::sortearIndice(probabilidades);
+        const double alfa = alfas[indice];
+        const Solucao atual = construir(g, escolhaAleatoria, alfa);
+        if (atual.numArestas != numVertices - 1) {
+            return resultado; // Grafo desconexo.
+        }
+        estatisticas[indice].registrar(atual.folhas);
+        somaFolhas += atual.folhas;
+        if (i == 0 || atual.folhas > resultado.melhor.folhas) {
+            resultado.melhor = atual;
+            resultado.melhorAlfa = alfa;
+        }
+    }
+
+    resultado.mediaFolhas = static_cast<double>(somaFolhas) / iteracoes;
+    return resultado;
 }

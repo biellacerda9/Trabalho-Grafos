@@ -6,6 +6,8 @@ cd "$RAIZ_PROJETO"
 
 ALFAS_TEXTO="${ALFAS:-0.1 0.2 0.3}"
 ITERACOES="${ITERACOES:-30}"
+ITERACOES_REATIVO="${ITERACOES_REATIVO:-300}"
+BLOCO="${BLOCO:-30}"
 BASE_SEMENTE="${BASE_SEMENTE:-$(date +%s)}"
 MAX_SEMENTE=4294967295
 
@@ -27,6 +29,16 @@ if [[ ! "$ITERACOES" =~ ^[0-9]+$ ]] || (( ITERACOES < 30 )); then
     echo "ITERACOES deve ser um inteiro maior ou igual a 30." >&2
     exit 1
 fi
+
+if [[ ! "$ITERACOES_REATIVO" =~ ^[0-9]+$ ]] || (( ITERACOES_REATIVO < 300 )); then
+    echo "ITERACOES_REATIVO deve ser um inteiro maior ou igual a 300." >&2
+    exit 1
+fi
+if [[ ! "$BLOCO" =~ ^[0-9]+$ ]] || (( BLOCO < 30 || BLOCO > 50 )); then
+    echo "BLOCO deve estar entre 30 e 50." >&2
+    exit 1
+fi
+lista_alfas="$(IFS=,; echo "${alfas[*]}")"   # "0.1 0.2 0.3" vira "0.1,0.2,0.3"
 
 if [[ ! "$BASE_SEMENTE" =~ ^[0-9]+$ ]] || [[ "${#BASE_SEMENTE}" -gt 10 ]]; then
     echo "BASE_SEMENTE deve estar entre 0 e $MAX_SEMENTE." >&2
@@ -77,7 +89,7 @@ executar() {
     fi
 }
 
-total="$((${#instancias[@]} * 10 * (1 + ${#alfas[@]})))"
+total="$((${#instancias[@]} * 10 * (2 + ${#alfas[@]})))"
 execucao=0
 echo "Instancias: ${#instancias[@]} | execucoes planejadas: $total"
 echo "Alfas: ${alfas[*]} | iteracoes randomizadas: $ITERACOES | semente inicial: $BASE_SEMENTE"
@@ -96,6 +108,12 @@ for instancia in "${instancias[@]}"; do
             executar "$instancia" randomizado --alfa "$alfa" \
                 --iteracoes "$ITERACOES" --semente "$SEMENTE_ATUAL"
         done
+
+        execucao=$((execucao + 1))
+        proxima_semente
+        echo "[$execucao/$total] reativo | $instancia | alfas $lista_alfas | repeticao $repeticao | semente $SEMENTE_ATUAL"
+        executar "$instancia" reativo --alfas "$lista_alfas" \
+            --iteracoes "$ITERACOES_REATIVO" --bloco "$BLOCO" --semente "$SEMENTE_ATUAL"
     done
 done
 

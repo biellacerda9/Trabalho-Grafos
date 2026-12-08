@@ -15,6 +15,9 @@ Executar o algoritmo guloso:
 Executar o algoritmo randomizado:
     ./mlst instancias/Existing_Instances/V0030_d10.txt randomizado --alfa 0.2 --iteracoes 30
 
+Executar o algoritmo reativo:
+    ./mlst instancias/Existing_Instances/V0030_d10.txt reativo --alfas 0.1,0.2,0.3 --iteracoes 300 --bloco 30
+
 Repetir uma execucao randomizada com a mesma semente:
     ./mlst instancias/Existing_Instances/V0030_d10.txt randomizado --alfa 0.2 --iteracoes 30 --semente 12345
 
@@ -58,8 +61,13 @@ com as mesmas sementes:
 O CSV e sempre atualizado por acrescimo. Guarde ou renomeie resultados.csv antes
 de iniciar uma nova bateria se quiser separar os resultados.
 
-O script executa guloso e randomizado. O reativo sera incluido quando estiver
-implementado e disponivel na interface de linha de comando.
+O script executa guloso, randomizado (para cada alfa) e reativo (com a lista
+de alfas, 300 iteracoes e blocos de 30). Os valores podem ser alterados com
+ITERACOES_REATIVO e BLOCO, por exemplo:
+    ITERACOES_REATIVO=300 BLOCO=50 bash scripts/rodar_experimentos.sh
+
+Toda solucao e conferida pelo verificador antes de ser gravada no CSV. Se o
+verificador reprovar a solucao, o programa mostra o motivo e nao grava nada.
 
 Gerar tabelas agregadas
     python scripts/resumir_experimentos.py resultados_bateria_p2_completa_YYYYMMDD.csv tabelas_experimentos.csv

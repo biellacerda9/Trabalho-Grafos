@@ -1,5 +1,7 @@
 #include "Construtivo.h"
 #include "Randomizado.h"
+#include "Reativo.h"
+#include "Verificador.h"
 #include <chrono>
 #include <cmath>
 #include <cstdlib>
@@ -8,6 +10,7 @@
 #include <iomanip>
 #include <iostream>
 #include <limits>
+#include <sstream>
 #include <string>
 using namespace std;
 
@@ -15,7 +18,38 @@ void imprimirUso() {
     cout << "Uso:\n"
          << "  ./mlst <arquivo_da_instancia> guloso [--semente <numero>] [--csv <arquivo>]\n"
          << "  ./mlst <arquivo_da_instancia> randomizado --alfa <0 a 1> "
-         << "--iteracoes <numero> [--semente <numero>] [--csv <arquivo>]\n";
+         << "--iteracoes <numero> [--semente <numero>] [--csv <arquivo>]\n"
+         << "  ./mlst <arquivo_da_instancia> reativo --alfas <a1,a2,...> "
+         << "--iteracoes <numero> --bloco <numero> [--semente <numero>] [--csv <arquivo>]\n";
+}
+
+// Lê uma lista como "0.1,0.2,0.3" para o array alfas.
+// Devolve false se algum valor for inválido, estiver fora de [0, 1]
+// ou se houver mais de maxAlfas valores.
+bool lerListaAlfas(string texto, double alfas[], int& numAlfas, int maxAlfas) {
+    numAlfas = 0;
+    stringstream leitor(texto);
+    string pedaco;
+    while (getline(leitor, pedaco, ',')) {
+        if (numAlfas == maxAlfas) {
+            return false;
+        }
+
+        double valor;
+        size_t caracteresLidos = 0;
+        try {
+            valor = stod(pedaco, &caracteresLidos);
+        } catch (...) {
+            return false;
+        }
+        if (caracteresLidos != pedaco.size() || valor < 0 || valor > 1) {
+            return false;
+        }
+
+        alfas[numAlfas] = valor;
+        numAlfas++;
+    }
+    return numAlfas > 0;
 }
 
 string protegerCSV(const string& valor) {
@@ -64,8 +98,16 @@ int main(int argc, char* argv[]) {
     bool iteracoesInformadas = false;
     bool sementeInformada = false;
 
-    if (algoritmo != "guloso" && algoritmo != "randomizado") {
-        cout << "Algoritmo invalido. Use guloso ou randomizado." << endl;
+    const int MAX_ALFAS = 10;
+    double alfas[MAX_ALFAS];        // lista de alfas do reativo
+    int numAlfas = 0;
+    string textoAlfas;              // a lista como foi digitada, para o CSV
+    int bloco = 0;
+    bool alfasInformados = false;
+    bool blocoInformado = false;
+
+    if (algoritmo != "guloso" && algoritmo != "randomizado" && algoritmo != "reativo") {
+        cout << "Algoritmo invalido. Use guloso, randomizado ou reativo." << endl;
         imprimirUso();
         return 1;
     }
@@ -153,6 +195,39 @@ int main(int argc, char* argv[]) {
                 cout << "O caminho depois de --csv nao pode estar vazio." << endl;
                 return 1;
             }
+        } else if (opcao == "--alfas") {
+            if (i + 1 >= argc) {
+                cout << "Falta o valor depois de --alfas." << endl;
+                return 1;
+            }
+            textoAlfas = argv[++i];
+            if (lerListaAlfas(textoAlfas, alfas, numAlfas, MAX_ALFAS) == false) {
+                cout << "Valor invalido para --alfas. Exemplo: --alfas 0.1,0.2,0.3" << endl;
+                return 1;
+            }
+            alfasInformados = true;
+        } else if (opcao == "--bloco") {
+            if (i + 1 >= argc) {
+                cout << "Falta o valor depois de --bloco." << endl;
+                return 1;
+            }
+            string valor = argv[++i];
+            try {
+                size_t caracteresLidos = 0;
+                bloco = stoi(valor, &caracteresLidos);
+                if (caracteresLidos != valor.size()) {
+                    cout << "Valor invalido para --bloco." << endl;
+                    return 1;
+                }
+            } catch (...) {
+                cout << "Valor invalido para --bloco." << endl;
+                return 1;
+            }
+            if (bloco <= 0) {
+                cout << "O tamanho do bloco deve ser positivo." << endl;
+                return 1;
+            }
+            blocoInformado = true;
         } else {
             cout << "Opcao desconhecida: " << opcao << endl;
             imprimirUso();
@@ -172,6 +247,24 @@ int main(int argc, char* argv[]) {
         return 1;
     }
 
+    if (algoritmo == "reativo" && (!alfasInformados || !iteracoesInformadas || !blocoInformado)) {
+        cout << "O algoritmo reativo requer --alfas, --iteracoes e --bloco." << endl;
+        imprimirUso();
+        return 1;
+    }
+
+    if (algoritmo != "reativo" && (alfasInformados || blocoInformado)) {
+        cout << "As opcoes --alfas e --bloco so valem para o reativo." << endl;
+        imprimirUso();
+        return 1;
+    }
+
+    if (algoritmo == "reativo" && alfaInformado) {
+        cout << "O reativo usa --alfas (lista), nao --alfa." << endl;
+        imprimirUso();
+        return 1;
+    }
+
     Grafo g;
     if (g.lerArquivo(caminhoInstancia) == false) {
         cout << "Nao consegui ler o arquivo " << caminhoInstancia << endl;
@@ -187,11 +280,22 @@ int main(int argc, char* argv[]) {
     Resultado resultado;
     if (algoritmo == "guloso") {
         resultado = guloso(g);
-    } else {
+    } else if (algoritmo == "randomizado") {
         resultado = randomizado(g, alfa, iteracoes);
+    } else {
+        resultado = reativo(g, alfas, numAlfas, iteracoes, bloco);
     }
     auto fim = chrono::steady_clock::now();
     double tempoSegundos = chrono::duration<double>(fim - inicio).count();
+
+    // Toda solução passa pelo verificador antes de ir para o CSV.
+    // Assim, tudo o que está no CSV foi aprovado por ele.
+    string motivo;
+    if (verificar(g, resultado.melhor, motivo) == false) {
+        cout << "Solucao REPROVADA pelo verificador: " << motivo << endl;
+        cout << "Nada foi gravado no CSV." << endl;
+        return 1;
+    }
 
     ifstream arquivoExistente(caminhoCSV);
     bool escreverCabecalho = !arquivoExistente.good() ||
@@ -215,12 +319,18 @@ int main(int argc, char* argv[]) {
                << algoritmo << ",";
     if (alfaInformado) {
         arquivoCSV << setprecision(10) << alfa;
+    } else if (alfasInformados) {
+        arquivoCSV << protegerCSV(textoAlfas);   // ex.: "0.1,0.2,0.3"
     }
     arquivoCSV << ",";
     if (iteracoesInformadas) {
         arquivoCSV << iteracoes;
     }
-    arquivoCSV << ",," << semente << ","
+    arquivoCSV << ",";
+    if (blocoInformado) {
+        arquivoCSV << bloco;
+    }
+    arquivoCSV << "," << semente << ","
                << fixed << setprecision(6) << tempoSegundos << ","
                << resultado.melhor.folhas << ",";
     if (resultado.melhorAlfa >= 0) {
@@ -241,6 +351,13 @@ int main(int argc, char* argv[]) {
         cout << "Alfa: " << alfa << endl;
         cout << "Iteracoes: " << iteracoes << endl;
     }
+    if (algoritmo == "reativo") {
+        cout << "Alfas: " << textoAlfas << endl;
+        cout << "Iteracoes: " << iteracoes << endl;
+        cout << "Bloco: " << bloco << endl;
+        cout << "Alfa da melhor solucao: " << resultado.melhorAlfa << endl;
+    }
+    cout << "Verificador: solucao aprovada" << endl;
     cout << "Melhor numero de folhas: " << resultado.melhor.folhas << endl;
     cout << "Media de folhas: " << resultado.mediaFolhas << endl;
     cout << "Tempo de execucao (s): " << tempoSegundos << endl;

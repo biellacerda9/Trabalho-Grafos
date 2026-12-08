@@ -4,11 +4,47 @@
 
 namespace probabilidadesReativo {
 
+void EstatisticaAlfa::registrar(int folhas) {
+    somaFolhas += folhas;
+    ++tentativas;
+}
+
 std::vector<double> iniciar(int numAlfas) {
     if (numAlfas <= 0) {
         return {};
     }
     return std::vector<double>(numAlfas, 1.0 / numAlfas);
+}
+
+std::vector<double> atualizar(const std::vector<EstatisticaAlfa>& estatisticas) {
+    const int numAlfas = static_cast<int>(estatisticas.size());
+    std::vector<double> pesos(numAlfas, 0.0);
+    double somaMedias = 0.0;
+    int alfasObservados = 0;
+    for (int i = 0; i < numAlfas; ++i) {
+        const auto& atual = estatisticas[i];
+        if (atual.tentativas > 0) {
+            pesos[i] = static_cast<double>(atual.somaFolhas) / atual.tentativas;
+            somaMedias += pesos[i];
+            ++alfasObservados;
+        }
+    }
+    if (somaMedias == 0.0) {
+        return iniciar(numAlfas);
+    }
+
+    // Na regra de maximização com delta = 1, o melhor valor é um
+    // divisor comum e cancela na normalização. Para um alfa sem amostra,
+    // usamos a média dos alfas observados para manter a chance de testá-lo.
+    const double pesoSemAmostra = somaMedias / alfasObservados;
+    const double somaPesos = somaMedias + (numAlfas - alfasObservados) * pesoSemAmostra;
+    for (int i = 0; i < numAlfas; ++i) {
+        if (estatisticas[i].tentativas == 0) {
+            pesos[i] = pesoSemAmostra;
+        }
+        pesos[i] /= somaPesos;
+    }
+    return pesos;
 }
 
 int sortearIndice(const std::vector<double>& probabilidades) {
